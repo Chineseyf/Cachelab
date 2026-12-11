@@ -22,6 +22,30 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
+    /* Process eight shared indices at a time so rows of B can be reused. */
+    for (int block = 0; block < M; block += 8) {
+        int end = M - block < 8 ? M : block + 8;
+        for (int row = 0; row < N; row++) {
+            for (int col = 0; col < N; col += 8) {
+                int width = N - col < 8 ? N - col : 8;
+                int sums[8] = {0};
+
+                if (block != 0) {
+                    for (int j = 0; j < width; j++)
+                        sums[j] = C[row][col + j];
+                }
+
+                for (int k = block; k < end; k++) {
+                    int value = A[row][k];
+                    for (int j = 0; j < width; j++)
+                        sums[j] += value * B[k][col + j];
+                }
+
+                for (int j = 0; j < width; j++)
+                    C[row][col + j] = sums[j];
+            }
+        }
+    }
 }
 
 /*
